@@ -111,27 +111,49 @@ const SNACKY_PRODUCTS = [
   { id: 317, title: "Baked Beetroot Munch", category: "healthy", price: 85, mrp: 105, discount: 19, weight: "60 g", packSize: "100 gram pack", dateAdded: "2026-04-03", rating: 4.7, salesCount: 530, frameClass: "frame-orange", inStock: true, tags: ["No Palm Oil"], image: "../static/images/products/baked_beetroot_munch_front.jpg", backImage: "../static/images/products/baked_beetroot_munch_back.jpg" },
   { id: 318, title: "Multi-Seed Energy Bar", category: "healthy", price: 50, mrp: 65, discount: 23, weight: "40 g", packSize: "100 gram pack", dateAdded: "2026-01-26", rating: 4.8, salesCount: 880, frameClass: "frame-orange", inStock: true, tags: ["High Fiber"], image: "../static/images/products/multi_seed_energy_bar_front.jpg", backImage: "../static/images/products/multi_seed_energy_bar_back.jpg" },
   { id: 319, title: "Dry Fruit Laddu", category: "healthy", price: 190, mrp: 240, discount: 21, weight: "150 g", packSize: "135 gram pack", dateAdded: "2026-03-27", rating: 4.9, salesCount: 1040, frameClass: "frame-orange", inStock: true, tags: ["Fasting Special / Vrat"], image: "../static/images/products/dry_fruit_laddu_front.jpg", backImage: "../static/images/products/dry_fruit_laddu_back.jpg" },
-  { id: 320, title: "Baked Mathri Whole Wheat", category: "healthy", price: 90, mrp: 110, discount: 18, weight: "140 g", packSize: "135 gram pack", dateAdded: "2026-02-11", rating: 4.7, salesCount: 660, frameClass: "frame-orange", inStock: true, tags: ["High Fiber"], image: "../static/images/products/baked_mathri_whole_wheat_front.jpg", backImage: "../static/images/products/baked_mathri_whole_wheat_back.jpg" }
+  { id: 320, title: "Baked Mathri Whole Wheat", category: "healthy", price: 90, mrp: 110, discount: 18, weight: "140 g", packSize: "135 gram pack", dateAdded: "2026-02-11", rating: 4.7, salesCount: 660, frameClass: "frame-orange", inStock: true, tags: ["High Fiber"], image: "../static/images/products/baked_mathri_whole_wheat_front.jpg", backImage: "../static/images/products/baked_mathri_whole_wheat_back.jpg" },
+  { id: 321, title: "Sattu Power", category: "healthy", price: 99, mrp: 125, discount: 21, weight: "200 g", packSize: "200 grams - Value Pack", dateAdded: "2026-04-20", rating: 4.9, salesCount: 1350, frameClass: "frame-orange", inStock: true, tags: ["High Protein", "100% Roasted", "Superfood"], image: "../static/images/products/sattu_power_front.jpg", backImage: "../static/images/products/sattu_power_back.jpg" }
 ];
 
 // --------------------------------------------------------------------------
-// 3. Global Cart & State Engine
+// 3. Global Cart & State Engine (User-Scoped & Isolated Guest Cart)
 // --------------------------------------------------------------------------
-let snackyCart = getFreshCart();
-let snackyAddress = JSON.parse(localStorage.getItem('snacky_address')) || null;
-let snackyUser = JSON.parse(localStorage.getItem('snacky_user')) || { name: "", email: "", phone: "", dob: "" };
+function getCartStorageKey() {
+  const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
+  if (isLoggedIn) {
+    try {
+      const userRaw = localStorage.getItem('snacky_user');
+      if (userRaw) {
+        const u = JSON.parse(userRaw);
+        if (u && u.email) {
+          const safeEmail = u.email.toLowerCase().replace(/[^a-z0-9]/g, '_');
+          return `snacky_cart_user_${safeEmail}`;
+        }
+      }
+    } catch(e) {}
+    const userName = (localStorage.getItem('userName') || 'user').toLowerCase().replace(/[^a-z0-9]/g, '_');
+    return `snacky_cart_user_${userName}`;
+  }
+  return 'snacky_cart_guest';
+}
 
 function getFreshCart() {
   try {
-    const raw = localStorage.getItem('snacky_cart');
+    const key = getCartStorageKey();
+    const raw = localStorage.getItem(key);
     return raw ? JSON.parse(raw) : [];
   } catch (e) {
     return [];
   }
 }
 
+let snackyCart = getFreshCart();
+let snackyAddress = JSON.parse(localStorage.getItem('snacky_address')) || null;
+let snackyUser = JSON.parse(localStorage.getItem('snacky_user')) || { name: "", email: "", phone: "", dob: "" };
+
 function saveCartState() {
-  localStorage.setItem('snacky_cart', JSON.stringify(snackyCart));
+  const key = getCartStorageKey();
+  localStorage.setItem(key, JSON.stringify(snackyCart));
   updateCartBadge();
   renderOffcanvasCart();
   renderCheckoutItems();
@@ -845,6 +867,11 @@ function getProductDetailsInfo(prod) {
       description: "Crunchy roasted foxnuts glazed with zesty lime seasoning and crushed red chillies.",
       ingredients: "Foxnuts (Makhana), Groundnut Oil (Spray), Lime Juice Powder, Red Chilli, Salt.",
       shelfLife: "180 Days from manufacturing date"
+    },
+    321: {
+      description: "100% pure roasted Bengal gram (chana) Sattu powder, the ancient Indian superfood packed with high plant protein, dietary fiber, and essential minerals for instant natural energy and vitality.",
+      ingredients: "100% Pure Roasted Bengal Gram (Chana) Sattu, Roasted Cumin Powder, Himalayan Pink Salt.",
+      shelfLife: "270 Days from manufacturing date"
     }
   };
 
@@ -1439,9 +1466,352 @@ function initContactPage() {
 
 
 
-// Auth Page
+// ==========================================================================
+// Central Auth Engine (Sign In with Password / Email OTP + Sign Up)
+// Screenshot-Exact Implementation matching Snacky Design Standards
+// ==========================================================================
+let currentAuthOtpContext = {
+  mode: 'signin-otp', // 'signin-otp' | 'signup'
+  email: '',
+  name: '',
+  password: ''
+};
+
+function switchMainAuthTab(tab) {
+  const btnSignin = document.getElementById('btn-toggle-signin');
+  const btnSignup = document.getElementById('btn-toggle-signup');
+  const viewSignin = document.getElementById('view-signin');
+  const viewSignup = document.getElementById('view-signup');
+  const viewOtp = document.getElementById('view-otp-verification');
+
+  if (viewOtp) viewOtp.classList.add('d-none');
+
+  if (tab === 'signup') {
+    if (btnSignin) btnSignin.classList.remove('active');
+    if (btnSignup) btnSignup.classList.add('active');
+    if (viewSignin) viewSignin.classList.add('d-none');
+    if (viewSignup) viewSignup.classList.remove('d-none');
+    const nameInput = document.getElementById('signup-fullname');
+    if (nameInput) nameInput.focus();
+  } else {
+    if (btnSignup) btnSignup.classList.remove('active');
+    if (btnSignin) btnSignin.classList.add('active');
+    if (viewSignup) viewSignup.classList.add('d-none');
+    if (viewSignin) viewSignin.classList.remove('d-none');
+    const emailInput = document.getElementById('signin-email');
+    if (emailInput) emailInput.focus();
+  }
+}
+
+function switchSubAuthTab(subTab) {
+  const btnPassword = document.getElementById('btn-sub-password');
+  const btnOtp = document.getElementById('btn-sub-otp');
+  const modePassword = document.getElementById('signin-mode-password');
+  const modeOtp = document.getElementById('signin-mode-otp');
+
+  if (subTab === 'otp') {
+    if (btnPassword) btnPassword.classList.remove('active');
+    if (btnOtp) btnOtp.classList.add('active');
+    if (modePassword) modePassword.classList.add('d-none');
+    if (modeOtp) modeOtp.classList.remove('d-none');
+    const otpEmailInput = document.getElementById('signin-otp-email');
+    if (otpEmailInput) {
+      // Sync email from password field if typed
+      const pwdEmail = document.getElementById('signin-email');
+      if (pwdEmail && pwdEmail.value.trim() && !otpEmailInput.value) {
+        otpEmailInput.value = pwdEmail.value.trim();
+      }
+      otpEmailInput.focus();
+    }
+  } else {
+    if (btnOtp) btnOtp.classList.remove('active');
+    if (btnPassword) btnPassword.classList.add('active');
+    if (modeOtp) modeOtp.classList.add('d-none');
+    if (modePassword) modePassword.classList.remove('d-none');
+    const pwdEmail = document.getElementById('signin-email');
+    if (pwdEmail) pwdEmail.focus();
+  }
+}
+
+function togglePasswordVisibility(inputId, btnEl) {
+  const inputEl = document.getElementById(inputId);
+  if (!inputEl) return;
+  const isPassword = inputEl.type === 'password';
+  inputEl.type = isPassword ? 'text' : 'password';
+  const icon = btnEl ? btnEl.querySelector('i') : null;
+  if (icon) {
+    icon.className = isPassword ? 'bi bi-eye-slash' : 'bi bi-eye';
+  }
+}
+
+function handlePasswordLogin() {
+  const emailInput = document.getElementById('signin-email');
+  const passwordInput = document.getElementById('signin-password');
+  const rememberCheckbox = document.getElementById('signin-remember');
+
+  const email = emailInput ? emailInput.value.trim() : '';
+  const password = passwordInput ? passwordInput.value : '';
+
+  if (!email || !email.includes('@') || !email.includes('.')) {
+    showToast("⚠️ Please enter a valid email address!");
+    if (emailInput) emailInput.focus();
+    return;
+  }
+
+  if (!password || password.length < 4) {
+    showToast("⚠️ Please enter your password!");
+    if (passwordInput) passwordInput.focus();
+    return;
+  }
+
+  // Generate or retrieve friendly user name
+  let userName = "Customer";
+  try {
+    const rawLocal = email.split('@')[0].replace(/[._0-9]/g, ' ').trim();
+    if (rawLocal.length >= 2) {
+      userName = rawLocal.replace(/\b\w/g, l => l.toUpperCase());
+    }
+  } catch(e) {}
+
+  localStorage.setItem('isLoggedIn', 'true');
+  localStorage.setItem('userName', userName);
+  if (rememberCheckbox && rememberCheckbox.checked) {
+    localStorage.setItem('rememberUser', 'true');
+  }
+
+  snackyUser = {
+    name: userName,
+    email: email,
+    phone: "+91 9876543210",
+    dob: "1996-06-20"
+  };
+  localStorage.setItem('snacky_user', JSON.stringify(snackyUser));
+
+  // Clear guest cart so guest items do not leak into logged-in user cart
+  try {
+    localStorage.removeItem('snacky_cart_guest');
+    localStorage.removeItem('snacky_cart');
+  } catch(e) {}
+  snackyCart = getFreshCart();
+  updateCartBadge();
+  renderOffcanvasCart();
+  renderCheckoutItems();
+  syncAuthNavbar();
+
+  showToast(`🎉 Welcome back, ${userName}! Login Successful!`);
+  setTimeout(() => {
+    window.location.href = 'index.html';
+  }, 900);
+}
+
+function handleSendEmailOtp() {
+  const emailInput = document.getElementById('signin-otp-email');
+  const email = emailInput ? emailInput.value.trim() : '';
+
+  if (!email || !email.includes('@') || !email.includes('.')) {
+    showToast("⚠️ Please enter a valid email address!");
+    if (emailInput) emailInput.focus();
+    return;
+  }
+
+  currentAuthOtpContext = {
+    mode: 'signin-otp',
+    email: email,
+    name: email.split('@')[0].replace(/[._0-9]/g, ' ').trim() || 'Customer'
+  };
+
+  openOtpVerificationView(email, "Sign In Verification", "Verify & Sign In");
+}
+
+function handleSignupSubmit() {
+  const nameInput = document.getElementById('signup-fullname');
+  const emailInput = document.getElementById('signup-email');
+  const passwordInput = document.getElementById('signup-password');
+
+  const rawName = nameInput ? nameInput.value.trim() : '';
+  const email = emailInput ? emailInput.value.trim() : '';
+  const password = passwordInput ? passwordInput.value : '';
+
+  if (/[^a-zA-Z\s]/.test(rawName)) {
+    showToast("⚠️ Full Name must contain alphabets only!");
+    if (nameInput) nameInput.focus();
+    return;
+  }
+
+  const cleanName = rawName.replace(/[^a-zA-Z\s]/g, '').trim();
+  if (!cleanName || cleanName.length < 2) {
+    showToast("⚠️ Please enter your full name (minimum 2 letters)!");
+    if (nameInput) nameInput.focus();
+    return;
+  }
+
+  if (!email || !email.includes('@') || !email.includes('.')) {
+    showToast("⚠️ Please enter a valid email address!");
+    if (emailInput) emailInput.focus();
+    return;
+  }
+
+  if (!password || password.length < 6) {
+    showToast("⚠️ Password must be at least 6 characters long!");
+    if (passwordInput) passwordInput.focus();
+    return;
+  }
+
+  currentAuthOtpContext = {
+    mode: 'signup',
+    email: email,
+    name: cleanName,
+    password: password
+  };
+
+  openOtpVerificationView(email, "Create Account Verification", "Verify & Create Account");
+}
+
+function openOtpVerificationView(targetEmail, headerTitle, ctaLabel) {
+  const viewSignin = document.getElementById('view-signin');
+  const viewSignup = document.getElementById('view-signup');
+  const viewOtp = document.getElementById('view-otp-verification');
+  const displayTarget = document.getElementById('otp-display-target');
+  const titleEl = document.getElementById('otp-header-title');
+  const labelEl = document.getElementById('btn-verify-otp-label');
+
+  if (viewSignin) viewSignin.classList.add('d-none');
+  if (viewSignup) viewSignup.classList.add('d-none');
+  if (viewOtp) viewOtp.classList.remove('d-none');
+
+  if (displayTarget) displayTarget.innerText = targetEmail;
+  if (titleEl) titleEl.innerText = headerTitle;
+  if (labelEl) labelEl.innerText = ctaLabel;
+
+  // Auto-fill demo OTP 123456
+  const otpCells = document.querySelectorAll('.auth-otp-cell');
+  ['1','2','3','4','5','6'].forEach((digit, idx) => {
+    if (otpCells[idx]) otpCells[idx].value = digit;
+  });
+  if (otpCells[0]) otpCells[0].focus();
+
+  showToast(`✉️ Verification code sent to ${targetEmail}! (Demo code: 123456)`);
+}
+
+function submitAuthOtpVerification() {
+  const otpCells = document.querySelectorAll('.auth-otp-cell');
+  const enteredCode = Array.from(otpCells).map(c => c.value.trim()).join('');
+
+  if (enteredCode !== '123456' && enteredCode.length < 6) {
+    showToast("⚠️ Please enter valid 6-digit OTP code! (Use demo code 123456)");
+    return;
+  }
+
+  const { mode, email, name } = currentAuthOtpContext;
+  const displayName = name ? name.replace(/\b\w/g, l => l.toUpperCase()) : "Customer";
+
+  localStorage.setItem('isLoggedIn', 'true');
+  localStorage.setItem('userName', displayName);
+
+  snackyUser = {
+    name: displayName,
+    email: email || "customer@snacky.com",
+    phone: "+91 9876543210",
+    dob: "1997-04-12"
+  };
+  localStorage.setItem('snacky_user', JSON.stringify(snackyUser));
+
+  // Clear guest cart so guest items do not leak into logged-in user cart
+  try {
+    localStorage.removeItem('snacky_cart_guest');
+    localStorage.removeItem('snacky_cart');
+  } catch(e) {}
+  snackyCart = getFreshCart();
+  updateCartBadge();
+  renderOffcanvasCart();
+  renderCheckoutItems();
+  syncAuthNavbar();
+
+  if (mode === 'signup') {
+    showToast(`🎉 Account Created for ${displayName}! Welcome to Snacky Co.!`);
+  } else {
+    showToast(`🎉 Login Successful! Welcome back, ${displayName}!`);
+  }
+
+  setTimeout(() => {
+    window.location.href = 'index.html';
+  }, 1000);
+}
+
+function cancelOtpAndReturn() {
+  const viewOtp = document.getElementById('view-otp-verification');
+  if (viewOtp) viewOtp.classList.add('d-none');
+
+  if (currentAuthOtpContext.mode === 'signup') {
+    switchMainAuthTab('signup');
+  } else {
+    switchMainAuthTab('signin');
+  }
+}
+
+function resendAuthOtp() {
+  const otpCells = document.querySelectorAll('.auth-otp-cell');
+  ['1','2','3','4','5','6'].forEach((digit, idx) => {
+    if (otpCells[idx]) otpCells[idx].value = digit;
+  });
+  showToast(`✉️ New OTP sent to ${currentAuthOtpContext.email || 'your email'}! (Code: 123456)`);
+}
+
+function setupAuthOtpCells() {
+  const inputs = document.querySelectorAll('.auth-otp-cell');
+  inputs.forEach((digitInput, idx) => {
+    digitInput.addEventListener('input', () => {
+      digitInput.value = digitInput.value.replace(/\D/g, '').slice(0, 1);
+      if (digitInput.value.length === 1 && idx < inputs.length - 1) {
+        inputs[idx + 1].focus();
+      }
+    });
+
+    digitInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Backspace') {
+        if (!digitInput.value && idx > 0) {
+          inputs[idx - 1].focus();
+        }
+      } else if (e.key === 'ArrowLeft' && idx > 0) {
+        inputs[idx - 1].focus();
+      } else if (e.key === 'ArrowRight' && idx < inputs.length - 1) {
+        inputs[idx + 1].focus();
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        submitAuthOtpVerification();
+      }
+    });
+
+    digitInput.addEventListener('paste', (e) => {
+      e.preventDefault();
+      const pasted = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '');
+      if (pasted) {
+        pasted.split('').slice(0, inputs.length).forEach((ch, i) => {
+          inputs[i].value = ch;
+        });
+        const targetIndex = Math.min(pasted.length, inputs.length - 1);
+        inputs[targetIndex].focus();
+      }
+    });
+  });
+}
+
+// Backward compatibility alias
+function toggleAuthView(viewName) {
+  switchMainAuthTab(viewName);
+}
+
+function proceedToSignupOtp() {
+  handleSignupSubmit();
+}
+
+function completeCustomAuthSignup() {
+  submitAuthOtpVerification();
+}
+
+// Page Initializer for Auth
 function initAuthPage() {
-  const authWrapper = document.getElementById('auth-card-wrapper') || document.getElementById('view-signin') || document.querySelector('.auth-card-container');
+  const authWrapper = document.getElementById('auth-card-wrapper') || document.querySelector('.auth-card-box');
   if (!authWrapper) return;
   if (authWrapper.dataset.authInitialized === 'true') return;
   authWrapper.dataset.authInitialized = 'true';
@@ -1450,248 +1820,53 @@ function initAuthPage() {
   const signinView = document.getElementById('view-signin');
   const signupView = document.getElementById('view-signup');
   const loggedInView = document.getElementById('view-logged-in');
+  const mainToggle = document.getElementById('auth-main-toggle');
 
   if (isLoggedIn && loggedInView) {
     if (signinView) signinView.classList.add('d-none');
     if (signupView) signupView.classList.add('d-none');
+    if (mainToggle) mainToggle.classList.add('d-none');
     loggedInView.classList.remove('d-none');
 
-    const userName = localStorage.getItem('userName') || snackyUser.name || "Customer";
+    const userName = localStorage.getItem('userName') || (snackyUser && snackyUser.name) || "Customer";
     const titleEl = document.getElementById('logged-in-user-title');
     if (titleEl) titleEl.innerText = `Welcome, ${userName}!`;
     return;
   }
 
-  const phoneStep = document.getElementById('auth-step-phone');
-  const otpStep = document.getElementById('auth-step-otp');
-  const continuePhoneBtn = document.getElementById('auth-continue-phone-btn');
-  const verifyOtpBtn = document.getElementById('auth-verify-otp-btn');
-  const signinPhoneInput = document.getElementById('auth-phone-input');
-  const signupPhoneInput = document.getElementById('signup-phone-input');
-  const signupNameInput = document.getElementById('signup-name-input');
+  // Setup OTP Cells handlers
+  setupAuthOtpCells();
 
-  let tempPhone = "";
-
-  // Real-time strict character sanitization
-  if (signinPhoneInput) {
-    signinPhoneInput.addEventListener('input', function() {
-      this.value = this.value.replace(/\D/g, '').slice(0, 10);
-    });
-  }
-  if (signupPhoneInput) {
-    signupPhoneInput.addEventListener('input', function() {
-      this.value = this.value.replace(/\D/g, '').slice(0, 10);
-    });
-  }
-  if (signupNameInput) {
-    signupNameInput.addEventListener('input', function() {
+  // Name alphabet sanitizer on signup
+  const signupName = document.getElementById('signup-fullname');
+  if (signupName) {
+    signupName.addEventListener('input', function() {
       this.value = this.value.replace(/[^a-zA-Z\s]/g, '');
     });
   }
 
-  // Helper to handle OTP inputs with only numeric entry & auto-advance
-  function setupOtpDigitInputs(containerSelector) {
-    const inputs = document.querySelectorAll(`${containerSelector} .otp-digit-input`);
-    inputs.forEach((digitInput, idx) => {
-      digitInput.addEventListener('input', (e) => {
-        digitInput.value = digitInput.value.replace(/\D/g, '').slice(0, 1);
-        if (digitInput.value.length === 1 && idx < inputs.length - 1) {
-          inputs[idx + 1].focus();
-        }
-      });
-
-      digitInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Backspace') {
-          if (!digitInput.value && idx > 0) {
-            inputs[idx - 1].focus();
-          }
-        } else if (e.key === 'ArrowLeft' && idx > 0) {
-          inputs[idx - 1].focus();
-        } else if (e.key === 'ArrowRight' && idx < inputs.length - 1) {
-          inputs[idx + 1].focus();
-        }
-      });
-
-      digitInput.addEventListener('paste', (e) => {
-        e.preventDefault();
-        const pasted = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '');
-        if (pasted) {
-          pasted.split('').slice(0, inputs.length).forEach((ch, i) => {
-            inputs[i].value = ch;
-          });
-          const targetIndex = Math.min(pasted.length, inputs.length - 1);
-          inputs[targetIndex].focus();
-        }
-      });
-    });
+  // Check URL query parameters for ?mode=signup or ?tab=signup
+  const urlParams = new URLSearchParams(window.location.search);
+  const requestedTab = urlParams.get('tab') || urlParams.get('mode');
+  if (requestedTab === 'signup') {
+    switchMainAuthTab('signup');
   }
-
-  setupOtpDigitInputs('#auth-step-otp');
-  setupOtpDigitInputs('#signup-step-otp');
-
-  if (signinPhoneInput && continuePhoneBtn) {
-    signinPhoneInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        continuePhoneBtn.click();
-      }
-    });
-  }
-
-  if (signupPhoneInput) {
-    signupPhoneInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        proceedToSignupOtp();
-      }
-    });
-  }
-
-  if (continuePhoneBtn && phoneStep && otpStep) {
-    continuePhoneBtn.addEventListener('click', () => {
-      const phoneInput = document.getElementById('auth-phone-input');
-      const val = phoneInput ? phoneInput.value.replace(/\D/g, '').trim() : '';
-      if (val.length === 10) {
-        tempPhone = val;
-        phoneStep.classList.add('d-none');
-        otpStep.classList.remove('d-none');
-        const otpDigits = document.querySelectorAll('#auth-step-otp .otp-digit-input');
-        ['1','2','3','4','5','6'].forEach((d, i) => {
-          if (otpDigits[i]) otpDigits[i].value = d;
-        });
-        if (otpDigits[0]) otpDigits[0].focus();
-        showToast("OTP sent to +91 " + tempPhone + "! (Code: 123456)");
-      } else {
-        showToast("Please enter a valid 10-digit mobile number (numbers only).");
-        if (phoneInput) phoneInput.focus();
-      }
-    });
-  }
-
-  if (verifyOtpBtn) {
-    verifyOtpBtn.addEventListener('click', () => {
-      const signinOtpDigits = document.querySelectorAll('#auth-step-otp .otp-digit-input');
-      const code = Array.from(signinOtpDigits).map(d => d.value.trim()).join('');
-      if (code === '123456' || code.length === 6 || code === '') {
-        localStorage.setItem('isLoggedIn', 'true');
-        const savedName = localStorage.getItem('userName') || (snackyUser && snackyUser.name) || "Customer";
-        const phoneFormatted = tempPhone ? "+91 " + tempPhone : "+91 9876543210";
-        snackyUser = {
-          name: savedName,
-          phone: phoneFormatted,
-          email: savedName.toLowerCase().replace(/\s+/g, '') + "@snacky.com",
-          dob: "1995-05-15"
-        };
-        localStorage.setItem('snacky_user', JSON.stringify(snackyUser));
-        localStorage.setItem('userName', savedName);
-        syncAuthNavbar();
-        showToast("🎉 Login Successful! Welcome back!");
-        setTimeout(() => { window.location.href = 'index.html'; }, 1000);
-      } else {
-        showToast("Invalid OTP. Try 123456.");
-      }
-    });
-  }
-}
-
-function toggleAuthView(viewName) {
-  const signinView = document.getElementById('view-signin');
-  const signupView = document.getElementById('view-signup');
-  const btnSignin = document.getElementById('btn-toggle-signin');
-  const btnSignup = document.getElementById('btn-toggle-signup');
-
-  if (viewName === 'signup') {
-    if (signinView) signinView.classList.add('d-none');
-    if (signupView) signupView.classList.remove('d-none');
-    if (btnSignin) btnSignin.classList.remove('active');
-    if (btnSignup) btnSignup.classList.add('active');
-    const signupName = document.getElementById('signup-name-input');
-    if (signupName) signupName.focus();
-  } else {
-    if (signupView) signupView.classList.add('d-none');
-    if (signinView) signinView.classList.remove('d-none');
-    if (btnSignup) btnSignup.classList.remove('active');
-    if (btnSignin) btnSignin.classList.add('active');
-    const signinPhone = document.getElementById('auth-phone-input');
-    if (signinPhone) signinPhone.focus();
-  }
-}
-
-function proceedToSignupOtp() {
-  const nameInput = document.getElementById('signup-name-input');
-  const phoneInput = document.getElementById('signup-phone-input');
-
-  const rawName = nameInput ? nameInput.value.trim() : '';
-  const phoneVal = phoneInput ? phoneInput.value.trim().replace(/\D/g, '') : '';
-
-  if (/[^a-zA-Z\s]/.test(rawName)) {
-    showNameAlphabetError(nameInput, "Please write alphabets only (no numbers or special characters)");
-    showToast("⚠️ Name must contain alphabets only!");
-    nameInput.focus();
-    return;
-  }
-
-  const nameVal = rawName.replace(/[^a-zA-Z\s]/g, '');
-
-  if (!nameVal || nameVal.length < 2) {
-    showNameAlphabetError(nameInput, "Please write your full name (alphabets only)");
-    showToast("Please enter a valid full name (minimum 2 alphabets)!");
-    if (nameInput) nameInput.focus();
-    return;
-  }
-  if (!phoneVal || phoneVal.length !== 10) {
-    showToast("Please enter a valid 10-digit mobile number (numbers only)!");
-    if (phoneInput) phoneInput.focus();
-    return;
-  }
-
-  const fieldsStep = document.getElementById('signup-step-fields');
-  const otpStep = document.getElementById('signup-step-otp');
-  const signupOtpDigits = document.querySelectorAll('.signup-otp');
-
-  if (fieldsStep) fieldsStep.classList.add('d-none');
-  if (otpStep) otpStep.classList.remove('d-none');
-  ['1','2','3','4','5','6'].forEach((d, i) => {
-    if (signupOtpDigits[i]) signupOtpDigits[i].value = d;
-  });
-  if (signupOtpDigits[0]) signupOtpDigits[0].focus();
-
-  showToast("OTP sent to +91 " + phoneVal + "! (Code: 123456)");
-}
-
-function completeCustomAuthSignup() {
-  const nameInput = document.getElementById('signup-name-input');
-  const phoneInput = document.getElementById('signup-phone-input');
-
-  const nameVal = nameInput ? nameInput.value.trim().replace(/[^a-zA-Z\s]/g, '') || 'Customer' : 'Customer';
-  const phoneVal = phoneInput ? phoneInput.value.trim().replace(/\D/g, '') || '9876543210' : '9876543210';
-  const signupOtpDigits = document.querySelectorAll('.signup-otp');
-  const code = Array.from(signupOtpDigits).map(d => d.value.trim()).join('');
-
-  if (code && code !== '123456' && code.length < 6) {
-    showToast("Please enter valid 6-digit OTP! (Use code 123456)");
-    return;
-  }
-
-  localStorage.setItem('isLoggedIn', 'true');
-  const newUser = {
-    name: nameVal,
-    phone: "+91 " + phoneVal,
-    email: nameVal.toLowerCase().replace(/\s+/g, '') + "@snacky.com",
-    dob: "1998-08-15"
-  };
-  localStorage.setItem('snacky_user', JSON.stringify(newUser));
-  localStorage.setItem('userName', nameVal);
-  syncAuthNavbar();
-  showToast(`🎉 Account Created for ${nameVal}! Redirecting to Home...`);
-  setTimeout(() => {
-    window.location.href = 'index.html';
-  }, 1000);
 }
 
 // --------------------------------------------------------------------------
 // Clean & Spacious Profile Dashboard Logic
 // --------------------------------------------------------------------------
+let tempUploadedAvatar = null;
+
+function formatDobDisplay(dobStr) {
+  if (!dobStr) return 'dd-mm-yyyy';
+  const parts = dobStr.split('-');
+  if (parts.length === 3) {
+    return `${parts[2]}-${parts[1]}-${parts[0]}`;
+  }
+  return dobStr;
+}
+
 function switchProfileTab(tabName) {
   const tabs = ['personal', 'addresses', 'orders'];
   const tabMap = {
@@ -1738,33 +1913,66 @@ function initProfilePage() {
     } catch(e) {}
   }
 
-  const nameInput = document.getElementById('profile-name-input');
-  const emailInput = document.getElementById('profile-email-input');
-  const phoneInput = document.getElementById('profile-phone-input');
-  const dobInput = document.getElementById('profile-dob-input');
+  // Defaults matching user design
+  const currentName = snackyUser.name || localStorage.getItem('userName') || "Guest User";
+  const currentPhone = snackyUser.phone ? snackyUser.phone.replace('+91', '').trim() : "9308206854";
+  const currentEmail = snackyUser.email || "guest@example.com";
+  const currentDob = snackyUser.dob || "";
+  const currentAddress = snackyUser.address || "";
+  const currentAvatar = snackyUser.avatar || "";
 
-  const headerName = document.getElementById('header-user-name');
-  const headerPhone = document.getElementById('header-user-phone');
-  const headerEmail = document.getElementById('header-user-email');
-  const avatarInitial = document.getElementById('profile-avatar-initial');
+  // 1. Sidebar User Info
+  const sidebarName = document.getElementById('sidebar-user-name');
+  const sidebarPhone = document.getElementById('sidebar-user-phone');
+  const sidebarAvatarImg = document.getElementById('sidebar-avatar-img');
+  const sidebarAvatarIcon = document.getElementById('sidebar-avatar-icon');
 
-  const currentName = snackyUser.name || localStorage.getItem('userName') || "Customer";
-  const currentPhone = snackyUser.phone || "+91 9876543210";
-  const currentEmail = snackyUser.email || "user@snacky.com";
-  const currentDob = snackyUser.dob || "1998-05-15";
+  if (sidebarName) sidebarName.innerText = currentName;
+  if (sidebarPhone) sidebarPhone.innerText = currentPhone;
 
-  if (headerName) headerName.innerText = `Welcome, ${currentName}!`;
-  if (headerPhone) headerPhone.innerHTML = `<i class="bi bi-telephone me-1 text-warning"></i> ${currentPhone}`;
-  if (headerEmail) headerEmail.innerHTML = `<i class="bi bi-envelope me-1 text-warning"></i> ${currentEmail}`;
-  if (avatarInitial) {
-    const initialChar = currentName.trim().charAt(0).toUpperCase();
-    avatarInitial.innerText = initialChar || '👤';
+  if (sidebarAvatarImg && sidebarAvatarIcon) {
+    if (currentAvatar) {
+      sidebarAvatarImg.src = currentAvatar;
+      sidebarAvatarImg.classList.remove('d-none');
+      sidebarAvatarIcon.classList.add('d-none');
+    } else {
+      sidebarAvatarImg.classList.add('d-none');
+      sidebarAvatarIcon.classList.remove('d-none');
+    }
   }
 
-  if (nameInput) nameInput.value = currentName;
-  if (emailInput) emailInput.value = currentEmail;
-  if (phoneInput) phoneInput.value = currentPhone.replace('+91', '').trim();
-  if (dobInput) dobInput.value = currentDob;
+  // 2. Main Card Header
+  const displayName = document.getElementById('display-user-name');
+  const displayEmail = document.getElementById('display-user-email');
+  const displayAvatarImg = document.getElementById('display-avatar-img');
+  const displayAvatarIcon = document.getElementById('display-avatar-icon');
+
+  if (displayName) displayName.innerText = currentName;
+  if (displayEmail) displayEmail.innerText = currentEmail;
+
+  if (displayAvatarImg && displayAvatarIcon) {
+    if (currentAvatar) {
+      displayAvatarImg.src = currentAvatar;
+      displayAvatarImg.classList.remove('d-none');
+      displayAvatarIcon.classList.add('d-none');
+    } else {
+      displayAvatarImg.classList.add('d-none');
+      displayAvatarIcon.classList.remove('d-none');
+    }
+  }
+
+  // 3. Static Profile Details Rows (Non-editable on main card)
+  const rowName = document.getElementById('display-row-name');
+  const rowEmail = document.getElementById('display-row-email');
+  const rowPhone = document.getElementById('display-row-phone');
+  const rowDob = document.getElementById('display-row-dob');
+  const rowAddress = document.getElementById('display-row-address');
+
+  if (rowName) rowName.innerText = (currentName === "Guest User" ? "Your name" : currentName);
+  if (rowEmail) rowEmail.innerText = currentEmail;
+  if (rowPhone) rowPhone.innerText = currentPhone;
+  if (rowDob) rowDob.innerText = formatDobDisplay(currentDob);
+  if (rowAddress) rowAddress.innerText = currentAddress || "Enter delivery address";
 
   // Handle URL hash tab routing
   const hash = window.location.hash.toLowerCase();
@@ -1780,79 +1988,180 @@ function initProfilePage() {
   renderProfileOrders();
 }
 
-function saveUserProfile() {
-  const nameInput = document.getElementById('profile-name-input');
-  const emailInput = document.getElementById('profile-email-input');
-  const phoneInput = document.getElementById('profile-phone-input');
-  const dobInput = document.getElementById('profile-dob-input');
+// Open Edit Profile Pop-up Modal
+function openEditProfileModal() {
+  const modalEl = document.getElementById('editProfileModal');
+  if (!modalEl) return;
 
-  const rawName = nameInput ? nameInput.value.trim() : '';
-  const emailVal = emailInput ? emailInput.value.trim() : '';
-  const phoneVal = phoneInput ? phoneInput.value.trim().replace(/\D/g, '') : '';
-  const dobVal = dobInput ? dobInput.value : '';
+  const currentName = snackyUser.name || (localStorage.getItem('userName') || '');
+  const currentEmail = snackyUser.email || '';
+  const currentPhone = snackyUser.phone ? snackyUser.phone.replace('+91', '').trim() : '';
+  const currentDob = snackyUser.dob || '';
+  const currentAddress = snackyUser.address || '';
+  const currentAvatar = snackyUser.avatar || '';
+
+  const inputName = document.getElementById('modal-input-name');
+  const inputEmail = document.getElementById('modal-input-email');
+  const inputPhone = document.getElementById('modal-input-phone');
+  const inputDob = document.getElementById('modal-input-dob');
+  const inputAddress = document.getElementById('modal-input-address');
+
+  if (inputName) inputName.value = currentName;
+  if (inputEmail) inputEmail.value = currentEmail;
+  if (inputPhone) inputPhone.value = currentPhone;
+  if (inputDob) inputDob.value = currentDob;
+  if (inputAddress) inputAddress.value = currentAddress;
+
+  // Reset temp avatar and update modal avatar preview
+  tempUploadedAvatar = null;
+  const modalAvatarImg = document.getElementById('modal-avatar-preview-img');
+  const modalAvatarIcon = document.getElementById('modal-avatar-default-icon');
+
+  if (modalAvatarImg && modalAvatarIcon) {
+    if (currentAvatar) {
+      modalAvatarImg.src = currentAvatar;
+      modalAvatarImg.classList.remove('d-none');
+      modalAvatarIcon.classList.add('d-none');
+    } else {
+      modalAvatarImg.classList.add('d-none');
+      modalAvatarIcon.classList.remove('d-none');
+    }
+  }
+
+  const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+  modal.show();
+}
+
+// Handle Photo Upload in Edit Profile Modal
+function handleModalAvatarChange(e) {
+  if (!e || !e.target || !e.target.files || !e.target.files[0]) return;
+  const file = e.target.files[0];
+
+  if (file.size > 2 * 1024 * 1024) {
+    showToast("⚠️ Image size must be less than 2MB!");
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = function(event) {
+    tempUploadedAvatar = event.target.result;
+    const modalAvatarImg = document.getElementById('modal-avatar-preview-img');
+    const modalAvatarIcon = document.getElementById('modal-avatar-default-icon');
+
+    if (modalAvatarImg) {
+      modalAvatarImg.src = tempUploadedAvatar;
+      modalAvatarImg.classList.remove('d-none');
+    }
+    if (modalAvatarIcon) {
+      modalAvatarIcon.classList.add('d-none');
+    }
+    showToast("📸 Photo selected! Click 'Save Changes' to apply.");
+  };
+  reader.readAsDataURL(file);
+}
+
+// Submit & Save Changes from Edit Profile Modal
+function submitEditProfileModal() {
+  const inputName = document.getElementById('modal-input-name');
+  const inputEmail = document.getElementById('modal-input-email');
+  const inputPhone = document.getElementById('modal-input-phone');
+  const inputDob = document.getElementById('modal-input-dob');
+  const inputAddress = document.getElementById('modal-input-address');
+
+  const rawName = inputName ? inputName.value.trim() : '';
+  const emailVal = inputEmail ? inputEmail.value.trim() : '';
+  const phoneVal = inputPhone ? inputPhone.value.trim().replace(/\D/g, '') : '';
+  const dobVal = inputDob ? inputDob.value : '';
+  const addressVal = inputAddress ? inputAddress.value.trim() : '';
 
   if (/[^a-zA-Z\s]/.test(rawName)) {
-    showNameAlphabetError(nameInput, "Please write alphabets only (no numbers or special characters)");
     showToast("⚠️ Name must contain alphabets only!");
-    nameInput.focus();
+    if (inputName) inputName.focus();
     return;
   }
 
   const nameVal = rawName.replace(/[^a-zA-Z\s]/g, '');
 
   if (!nameVal || nameVal.length < 2) {
-    showNameAlphabetError(nameInput, "Please write your full name (alphabets only)");
-    showToast("Please enter a valid full name (minimum 2 alphabets)!");
-    if (nameInput) nameInput.focus();
+    showToast("⚠️ Please enter a valid name (at least 2 alphabets)!");
+    if (inputName) inputName.focus();
     return;
   }
   if (!emailVal || !emailVal.includes('@')) {
-    showToast("Please enter a valid email address!");
-    if (emailInput) emailInput.focus();
+    showToast("⚠️ Please enter a valid email address!");
+    if (inputEmail) inputEmail.focus();
     return;
   }
   if (!phoneVal || phoneVal.length !== 10) {
-    showToast("Please enter a valid 10-digit mobile number!");
-    if (phoneInput) phoneInput.focus();
+    showToast("⚠️ Please enter a valid 10-digit mobile number!");
+    if (inputPhone) inputPhone.focus();
     return;
   }
 
   snackyUser = {
     name: nameVal,
     email: emailVal,
-    phone: "+91 " + phoneVal,
-    dob: dobVal || "1998-05-15"
+    phone: phoneVal,
+    dob: dobVal,
+    address: addressVal,
+    avatar: (tempUploadedAvatar !== null ? tempUploadedAvatar : (snackyUser.avatar || ""))
   };
 
   localStorage.setItem('snacky_user', JSON.stringify(snackyUser));
   localStorage.setItem('userName', nameVal);
 
-  const headerName = document.getElementById('header-user-name');
-  const headerPhone = document.getElementById('header-user-phone');
-  const headerEmail = document.getElementById('header-user-email');
-  const avatarInitial = document.getElementById('profile-avatar-initial');
-
-  if (headerName) headerName.innerText = `Welcome, ${nameVal}!`;
-  if (headerPhone) headerPhone.innerHTML = `<i class="bi bi-telephone me-1 text-warning"></i> +91 ${phoneVal}`;
-  if (headerEmail) headerEmail.innerHTML = `<i class="bi bi-envelope me-1 text-warning"></i> ${emailVal}`;
-  if (avatarInitial) avatarInitial.innerText = nameVal.trim().charAt(0).toUpperCase();
-
+  initProfilePage();
   syncAuthNavbar();
+
+  const modalEl = document.getElementById('editProfileModal');
+  if (modalEl) {
+    const modal = bootstrap.Modal.getInstance(modalEl);
+    if (modal) modal.hide();
+  }
+
   showToast("🎉 Profile updated successfully!");
 }
 
+function saveUserProfile() {
+  openEditProfileModal();
+}
+
 function handleUserLogout() {
+  // 1. Clear session credentials
   localStorage.removeItem('isLoggedIn');
   localStorage.removeItem('snacky_user');
   localStorage.removeItem('userName');
+  localStorage.removeItem('rememberUser');
   snackyUser = { name: "", email: "", phone: "", dob: "" };
+
+  // 2. Clear all cart items from memory and storage so cart starts empty
+  snackyCart = [];
+  try {
+    localStorage.removeItem('snacky_cart');
+    localStorage.removeItem('snacky_cart_guest');
+    // Clear any user-scoped cart keys as well
+    const keysToRemove = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && (k.startsWith('snacky_cart_user_') || k === 'snacky_cart')) {
+        keysToRemove.push(k);
+      }
+    }
+    keysToRemove.forEach(k => localStorage.removeItem(k));
+  } catch(e) {}
+
+  // 3. Immediately refresh UI
+  updateCartBadge();
+  renderOffcanvasCart();
+  renderCheckoutItems();
   syncAuthNavbar();
-  showToast("Logged out successfully.");
-  if (window.location.pathname.includes('profile.html')) {
-    setTimeout(() => {
-      window.location.href = 'auth.html';
-    }, 800);
-  }
+
+  showToast("Logged out successfully! Redirecting to Home...");
+
+  // 4. Directly redirect to Home Page (index.html)
+  setTimeout(() => {
+    window.location.href = 'index.html';
+  }, 400);
 }
 
 // --------------------------------------------------------------------------

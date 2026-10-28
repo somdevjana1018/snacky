@@ -115,117 +115,246 @@
 
   <!-- Auth Centered Card Section (#auth-card-wrapper) -->
   <section class="container my-5 d-flex justify-content-center align-items-center min-vh-75" id="auth-card-wrapper">
-    <div class="auth-card-container text-center">
+    <div class="auth-card-box text-center">
       
-      <!-- Top Website Brand Logo (Bigger Size, Transparent Background) -->
-      <div class="auth-logo-header-wrapper mx-auto mb-3">
-        <img src="../static/images/snacky_logo_transparent.png" alt="Snacky Brand Logo" class="auth-badge-logo">
+      <!-- Top Brand Logo: Official Snacky Cookie Badge -->
+      <div class="auth-cookie-badge-wrapper text-center mb-3">
+        <a href="index.html" class="auth-snacky-cookie-badge mx-auto d-inline-block" title="Snacky - Return to Home">
+          <img src="../static/images/snacky_logo_transparent.png" alt="Snacky Logo" class="auth-snacky-cookie-img">
+        </a>
       </div>
 
-      <!-- VIEW A: SIGN IN -->
-      <div id="view-signin">
-        <h2 class="fw-extrabold text-navy mb-1" id="auth-title-text">Sign in</h2>
-        <p class="text-muted small mb-4" id="auth-subtitle-text">Enter your phone number to continue</p>
+      <!-- MAIN LEVEL 1 TOGGLE: Sign In vs Sign Up -->
+      <div class="auth-level1-toggle-container mb-3" id="auth-main-toggle">
+        <button type="button" class="auth-pill-btn active" id="btn-toggle-signin" onclick="switchMainAuthTab('signin')">
+          <i class="bi bi-box-arrow-in-right"></i>
+          <span>Sign In</span>
+        </button>
+        <button type="button" class="auth-pill-btn" id="btn-toggle-signup" onclick="switchMainAuthTab('signup')">
+          <i class="bi bi-person-plus"></i>
+          <span>Sign Up</span>
+        </button>
+      </div>
 
-        <!-- Step 1: Phone Input -->
-        <div id="auth-step-phone">
-          <div class="input-group auth-phone-input-group mb-4">
-            <span class="input-group-text">+91</span>
-            <input type="tel" class="form-control" id="auth-phone-input" placeholder="Enter phone number" maxlength="10" inputmode="numeric" pattern="[0-9]{10}" oninput="this.value = this.value.replace(/\D/g, '').slice(0, 10)" autocomplete="tel" required>
-          </div>
-
-          <button class="btn btn-auth-continue w-100 py-3 mb-3" id="auth-continue-phone-btn">
-            Continue
+      <!-- VIEW 1: SIGN IN VIEW -->
+      <div id="view-signin" class="auth-view-content">
+        <!-- SUB LEVEL 2 TOGGLE: Password Login vs Email OTP -->
+        <div class="auth-level2-toggle-container mb-4" id="auth-sub-toggle">
+          <button type="button" class="auth-subpill-btn active" id="btn-sub-password" onclick="switchSubAuthTab('password')">
+            <i class="bi bi-key-fill"></i>
+            <span>Password Login</span>
           </button>
+          <button type="button" class="auth-subpill-btn" id="btn-sub-otp" onclick="switchSubAuthTab('otp')">
+            <i class="bi bi-envelope"></i>
+            <span>Email OTP</span>
+          </button>
+        </div>
 
-          <div class="mb-3">
-            <button class="btn btn-link text-muted small p-0 text-decoration-none" type="button" onclick="showToast('OTP sent via SMS')">
-              Get message on SMS instead
+        <!-- Mode A: Password Login Form -->
+        <div id="signin-mode-password" class="auth-mode-container">
+          <form id="form-signin-password" onsubmit="event.preventDefault(); handlePasswordLogin();">
+            <!-- Email Address Field -->
+            <div class="auth-form-group mb-3 text-start">
+              <label class="auth-field-label" for="signin-email">
+                <i class="bi bi-envelope"></i>
+                <span>Email Address</span>
+              </label>
+              <div class="auth-field-wrapper">
+                <i class="bi bi-envelope auth-field-icon"></i>
+                <input type="email" class="form-control auth-text-input" id="signin-email" placeholder="e.g. name@example.com" autocomplete="email" required>
+              </div>
+            </div>
+
+            <!-- Password Field -->
+            <div class="auth-form-group mb-3 text-start">
+              <div class="d-flex align-items-center justify-content-between mb-1">
+                <label class="auth-field-label mb-0" for="signin-password">
+                  <i class="bi bi-shield-check"></i>
+                  <span>Password</span>
+                </label>
+                <a href="javascript:void(0)" class="auth-forgot-link" onclick="switchSubAuthTab('otp')">
+                  Forgot / Use OTP?
+                </a>
+              </div>
+              <div class="auth-field-wrapper">
+                <i class="bi bi-lock auth-field-icon"></i>
+                <input type="password" class="form-control auth-text-input pe-5" id="signin-password" placeholder="Enter your password" autocomplete="current-password" required>
+                <button type="button" class="auth-eye-btn" onclick="togglePasswordVisibility('signin-password', this)" aria-label="Toggle password view">
+                  <i class="bi bi-eye"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Meta Row: Remember Me & Secure SSL Badge -->
+            <div class="d-flex align-items-center justify-content-between mb-4 auth-meta-row">
+              <div class="form-check auth-checkbox-container mb-0">
+                <input class="form-check-input auth-checkbox" type="checkbox" id="signin-remember" checked>
+                <label class="form-check-label auth-checkbox-label" for="signin-remember">
+                  Remember me
+                </label>
+              </div>
+              <div class="auth-ssl-badge">
+                <i class="bi bi-lock-fill me-1"></i> Secure SSL
+              </div>
+            </div>
+
+            <!-- Submit Button -->
+            <button type="submit" class="btn auth-cta-btn w-100 mb-3" id="btn-signin-password-submit">
+              <span>Sign In with Password</span>
+              <i class="bi bi-arrow-right ms-2"></i>
             </button>
-          </div>
+          </form>
 
-          <hr class="my-3 text-muted opacity-25">
+          <hr class="auth-card-divider my-4">
 
-          <div>
-            <button class="btn btn-link text-primary-violet fw-bold small text-decoration-none" type="button" onclick="toggleAuthView('signup')">
-              New to Snacky? Create Account (Sign Up)
-            </button>
+          <!-- Footer Prompt -->
+          <div class="auth-footer-prompt text-center">
+            <span class="text-muted">Don't have an account?</span>
+            <a href="javascript:void(0)" class="auth-accent-link ms-1" onclick="switchMainAuthTab('signup')">
+              Create an Account <i class="bi bi-arrow-up-right"></i>
+            </a>
           </div>
         </div>
 
-        <!-- Step 2: OTP Verification -->
-        <div id="auth-step-otp" class="d-none text-start">
-          <h6 class="fw-bold text-navy mb-1">Enter Verification Code</h6>
-          <p class="text-muted small mb-3">We've sent a 6-digit OTP code to your phone. (Use code: <strong>123456</strong>)</p>
+        <!-- Mode B: Email OTP Form -->
+        <div id="signin-mode-otp" class="auth-mode-container d-none">
+          <p class="auth-guidance-text text-start mb-3">
+            Enter your email to receive a 6-digit one-time code to log in instantly.
+          </p>
 
-          <div class="otp-input-group mb-3">
-            <input type="text" class="otp-digit-input" maxlength="1" inputmode="numeric" pattern="[0-9]" oninput="this.value = this.value.replace(/\D/g, '')" autocomplete="off" autofocus>
-            <input type="text" class="otp-digit-input" maxlength="1" inputmode="numeric" pattern="[0-9]" oninput="this.value = this.value.replace(/\D/g, '')" autocomplete="off">
-            <input type="text" class="otp-digit-input" maxlength="1" inputmode="numeric" pattern="[0-9]" oninput="this.value = this.value.replace(/\D/g, '')" autocomplete="off">
-            <input type="text" class="otp-digit-input" maxlength="1" inputmode="numeric" pattern="[0-9]" oninput="this.value = this.value.replace(/\D/g, '')" autocomplete="off">
-            <input type="text" class="otp-digit-input" maxlength="1" inputmode="numeric" pattern="[0-9]" oninput="this.value = this.value.replace(/\D/g, '')" autocomplete="off">
-            <input type="text" class="otp-digit-input" maxlength="1" inputmode="numeric" pattern="[0-9]" oninput="this.value = this.value.replace(/\D/g, '')" autocomplete="off">
+          <form id="form-signin-email-otp" onsubmit="event.preventDefault(); handleSendEmailOtp();">
+            <!-- Email Address Field -->
+            <div class="auth-form-group mb-4 text-start">
+              <label class="auth-field-label" for="signin-otp-email">
+                <i class="bi bi-envelope"></i>
+                <span>Email Address</span>
+              </label>
+              <div class="auth-field-wrapper">
+                <i class="bi bi-envelope auth-field-icon"></i>
+                <input type="email" class="form-control auth-text-input" id="signin-otp-email" placeholder="e.g. name@example.com" autocomplete="email" required>
+              </div>
+            </div>
+
+            <!-- Submit Button -->
+            <button type="submit" class="btn auth-cta-btn w-100 mb-3" id="btn-send-email-otp">
+              <span>Send Verification OTP</span>
+              <i class="bi bi-send-fill ms-2"></i>
+            </button>
+          </form>
+
+          <hr class="auth-card-divider my-4">
+
+          <!-- Footer Prompt -->
+          <div class="auth-footer-prompt text-center">
+            <span class="text-muted">Don't have an account?</span>
+            <a href="javascript:void(0)" class="auth-accent-link ms-1" onclick="switchMainAuthTab('signup')">
+              Create an Account <i class="bi bi-arrow-up-right"></i>
+            </a>
           </div>
-
-          <button class="btn btn-auth-continue w-100 py-3 mb-3" id="auth-verify-otp-btn">
-            Verify & Continue
-          </button>
         </div>
       </div>
 
-      <!-- VIEW B: SIGN UP -->
-      <div id="view-signup" class="d-none">
-        <div id="signup-step-fields">
-          <h2 class="fw-extrabold text-navy mb-1">Sign Up</h2>
-          <p class="text-muted small mb-4">Enter your details to create a new account</p>
-
-          <div class="mb-3 text-start">
-            <label class="form-label small fw-bold text-muted mb-1" for="signup-name-input">Full Name (Alphabets only)</label>
-            <input type="text" class="form-control rounded-3 py-2" id="signup-name-input" placeholder="Enter full name" maxlength="50" pattern="[a-zA-Z\s]*" autocomplete="name" required>
-          </div>
-
-          <div class="mb-4 text-start">
-            <label class="form-label small fw-bold text-muted mb-1">Mobile Number (10 Digits only)</label>
-            <div class="input-group auth-phone-input-group">
-              <span class="input-group-text">+91</span>
-              <input type="tel" class="form-control" id="signup-phone-input" placeholder="Enter phone number" maxlength="10" inputmode="numeric" pattern="[0-9]{10}" oninput="this.value = this.value.replace(/\D/g, '').slice(0, 10)" autocomplete="tel" required>
+      <!-- VIEW 2: SIGN UP VIEW -->
+      <div id="view-signup" class="auth-view-content d-none">
+        <form id="form-signup" onsubmit="event.preventDefault(); handleSignupSubmit();">
+          <!-- Full Name Field -->
+          <div class="auth-form-group mb-3 text-start">
+            <label class="auth-field-label" for="signup-fullname">
+              <i class="bi bi-person"></i>
+              <span>Full Name</span>
+            </label>
+            <div class="auth-field-wrapper">
+              <i class="bi bi-person auth-field-icon"></i>
+              <input type="text" class="form-control auth-text-input" id="signup-fullname" placeholder="e.g. Priya Patel" autocomplete="name" required>
             </div>
           </div>
 
-          <button class="btn btn-auth-continue w-100 py-3 mb-3" id="signup-continue-btn" onclick="proceedToSignupOtp()">
-            Continue
-          </button>
-
-          <hr class="my-3 text-muted opacity-25">
-
-          <div>
-            <button class="btn btn-link text-primary-violet fw-bold small text-decoration-none" type="button" onclick="toggleAuthView('signin')">
-              Already have an account? Sign In
-            </button>
+          <!-- Email Address Field -->
+          <div class="auth-form-group mb-3 text-start">
+            <label class="auth-field-label" for="signup-email">
+              <i class="bi bi-envelope"></i>
+              <span>Email Address</span>
+            </label>
+            <div class="auth-field-wrapper">
+              <i class="bi bi-envelope auth-field-icon"></i>
+              <input type="email" class="form-control auth-text-input" id="signup-email" placeholder="e.g. priya@example.com" autocomplete="email" required>
+            </div>
           </div>
+
+          <!-- Create Password Field -->
+          <div class="auth-form-group mb-3 text-start">
+            <label class="auth-field-label" for="signup-password">
+              <i class="bi bi-lock"></i>
+              <span>Create Password</span>
+            </label>
+            <div class="auth-field-wrapper">
+              <i class="bi bi-lock auth-field-icon"></i>
+              <input type="password" class="form-control auth-text-input pe-5" id="signup-password" placeholder="At least 6 characters" minlength="6" autocomplete="new-password" required>
+              <button type="button" class="auth-eye-btn" onclick="togglePasswordVisibility('signup-password', this)" aria-label="Toggle password view">
+                <i class="bi bi-eye"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Terms Disclaimer -->
+          <p class="auth-terms-disclaimer text-start mb-4">
+            By clicking "Send Email OTP &amp; Continue", you agree to Snacky's <a href="about.html#terms-section" class="text-decoration-none">Terms &amp; Conditions</a> and <a href="about.html#privacy-section" class="text-decoration-none">Privacy Policy</a>.
+          </p>
+
+          <!-- Submit Button -->
+          <button type="submit" class="btn auth-cta-btn w-100 mb-3" id="btn-submit-signup">
+            <span>Send Email OTP &amp; Continue</span>
+            <i class="bi bi-send-fill ms-2"></i>
+          </button>
+        </form>
+
+        <hr class="auth-card-divider my-4">
+
+        <!-- Footer Prompt -->
+        <div class="auth-footer-prompt text-center">
+          <span class="text-muted">Already have an account?</span>
+          <a href="javascript:void(0)" class="auth-accent-link ms-1" onclick="switchMainAuthTab('signin')">
+            Sign In <i class="bi bi-box-arrow-in-right"></i>
+          </a>
+        </div>
+      </div>
+
+      <!-- VIEW 3: OTP VERIFICATION STEP -->
+      <div id="view-otp-verification" class="auth-view-content d-none text-start">
+        <div class="text-center mb-3">
+          <h5 class="fw-bold text-navy mb-1" id="otp-header-title">Enter Verification Code</h5>
+          <p class="text-muted small mb-1" id="otp-header-subtitle">
+            We've sent a 6-digit code to <strong id="otp-display-target" class="text-navy"></strong>
+          </p>
+          <span class="badge bg-light text-muted border">Use demo code: <strong>123456</strong></span>
         </div>
 
-        <div id="signup-step-otp" class="d-none text-start">
-          <h6 class="fw-bold text-navy mb-1">Enter Verification Code</h6>
-          <p class="text-muted small mb-3">We've sent a 6-digit OTP code to your phone. (Use code: <strong>123456</strong>)</p>
+        <div class="auth-otp-row mb-3">
+          <input type="text" class="auth-otp-cell" maxlength="1" inputmode="numeric" pattern="[0-9]" autocomplete="off" autofocus>
+          <input type="text" class="auth-otp-cell" maxlength="1" inputmode="numeric" pattern="[0-9]" autocomplete="off">
+          <input type="text" class="auth-otp-cell" maxlength="1" inputmode="numeric" pattern="[0-9]" autocomplete="off">
+          <input type="text" class="auth-otp-cell" maxlength="1" inputmode="numeric" pattern="[0-9]" autocomplete="off">
+          <input type="text" class="auth-otp-cell" maxlength="1" inputmode="numeric" pattern="[0-9]" autocomplete="off">
+          <input type="text" class="auth-otp-cell" maxlength="1" inputmode="numeric" pattern="[0-9]" autocomplete="off">
+        </div>
 
-          <div class="otp-input-group mb-3">
-            <input type="text" class="otp-digit-input signup-otp" maxlength="1" inputmode="numeric" pattern="[0-9]" oninput="this.value = this.value.replace(/\D/g, '')" autocomplete="off" autofocus>
-            <input type="text" class="otp-digit-input signup-otp" maxlength="1" inputmode="numeric" pattern="[0-9]" oninput="this.value = this.value.replace(/\D/g, '')" autocomplete="off">
-            <input type="text" class="otp-digit-input signup-otp" maxlength="1" inputmode="numeric" pattern="[0-9]" oninput="this.value = this.value.replace(/\D/g, '')" autocomplete="off">
-            <input type="text" class="otp-digit-input signup-otp" maxlength="1" inputmode="numeric" pattern="[0-9]" oninput="this.value = this.value.replace(/\D/g, '')" autocomplete="off">
-            <input type="text" class="otp-digit-input signup-otp" maxlength="1" inputmode="numeric" pattern="[0-9]" oninput="this.value = this.value.replace(/\D/g, '')" autocomplete="off">
-            <input type="text" class="otp-digit-input signup-otp" maxlength="1" inputmode="numeric" pattern="[0-9]" oninput="this.value = this.value.replace(/\D/g, '')" autocomplete="off">
-          </div>
+        <button type="button" class="btn auth-cta-btn w-100 mb-3" id="btn-verify-otp-submit" onclick="submitAuthOtpVerification()">
+          <span id="btn-verify-otp-label">Verify &amp; Continue</span>
+          <i class="bi bi-check2-circle ms-2"></i>
+        </button>
 
-          <button class="btn btn-auth-continue w-100 py-3 mb-3" id="signup-verify-otp-btn" onclick="completeCustomAuthSignup()">
-            Verify & Create Account
+        <div class="d-flex justify-content-between align-items-center small text-muted">
+          <button type="button" class="btn btn-link text-muted p-0 text-decoration-none" onclick="cancelOtpAndReturn()">
+            <i class="bi bi-arrow-left"></i> Edit Details
+          </button>
+          <button type="button" class="btn btn-link text-primary-violet p-0 text-decoration-none fw-bold" id="btn-resend-otp" onclick="resendAuthOtp()">
+            Resend Code
           </button>
         </div>
       </div>
 
-      <!-- VIEW C: ALREADY LOGGED IN STATE -->
-      <div id="view-logged-in" class="d-none text-center">
+      <!-- VIEW 4: ALREADY LOGGED IN STATE -->
+      <div id="view-logged-in" class="auth-view-content d-none text-center">
         <div class="auth-avatar-circle mx-auto mb-3 bg-warning-subtle text-warning rounded-circle d-flex align-items-center justify-content-center">
           👤
         </div>
@@ -237,7 +366,7 @@
             <i class="bi bi-house-door me-1"></i> Continue to Home Page
           </a>
           <a href="profile.html" class="btn btn-outline-navy py-2 fw-bold">
-            <i class="bi bi-person-gear me-1"></i> View & Edit Profile
+            <i class="bi bi-person-gear me-1"></i> View &amp; Edit Profile
           </a>
           <button type="button" class="btn btn-link text-danger small text-decoration-none mt-2" onclick="handleUserLogout()">
             <i class="bi bi-box-arrow-right me-1"></i> Log Out

@@ -123,31 +123,31 @@
     <div class="hero-panoramic-container">
       <div id="snackyCarousel" class="carousel slide" data-bs-ride="carousel" data-bs-interval="2000">
         <div class="carousel-indicators">
-          <button type="button" data-bs-target="#snackyCarousel" data-bs-slide-to="0" class="active"></button>
-          <button type="button" data-bs-target="#snackyCarousel" data-bs-slide-to="1"></button>
-          <button type="button" data-bs-target="#snackyCarousel" data-bs-slide-to="2"></button>
+          <button type="button" data-bs-target="#snackyCarousel" data-bs-slide-to="0" class="active" aria-current="true" aria-label="Slide 1: Traditional Namkeens"></button>
+          <button type="button" data-bs-target="#snackyCarousel" data-bs-slide-to="1" aria-label="Slide 2: Healthy Snacks"></button>
         </div>
         <div class="carousel-inner">
-          <!-- Slide 1: Puffs Collection -->
+          <!-- Slide 1: Traditional Namkeens (First) -->
           <div class="carousel-item active">
-            <a href="products.html?category=healthy">
-              <img src="../static/images/hero_puffs_banner.jpg" alt="Ultimate Puffs Collection"
-                class="hero-panoramic-img">
-            </a>
+            <div class="hero-slide-wrapper">
+              <a href="products.html?category=namkeen" class="hero-banner-link" aria-label="Explore Traditional Indian Namkeens Collection">
+                <img src="../static/images/hero_namkeen_banner.jpg?v=2" alt="A Chatpata Way To Hit Your Snacking Goals - Traditional Namkeens"
+                  class="hero-panoramic-img">
+              </a>
+              <a href="products.html?category=namkeen" class="hero-shop-btn-overlay" aria-label="Shop Now - Traditional Indian Namkeens" title="Shop Now">
+                <span class="visually-hidden">Shop Now</span>
+              </a>
+            </div>
           </div>
 
-          <!-- Slide 2: Traditional Namkeens -->
+          <!-- Slide 2: Healthy Snacks Collection -->
           <div class="carousel-item">
-            <a href="products.html?category=namkeen">
-              <img src="../static/images/hero_namkeen_banner.jpg" alt="Traditional Namkeens" class="hero-panoramic-img">
-            </a>
-          </div>
-
-          <!-- Slide 3: Special Offers -->
-          <div class="carousel-item">
-            <a href="offers.html">
-              <img src="../static/images/hero_offers_banner.jpg" alt="Snacky Special Offers" class="hero-panoramic-img">
-            </a>
+            <div class="hero-slide-wrapper">
+              <a href="products.html?category=healthy" class="hero-banner-link" aria-label="Explore Healthy Snacks Collection">
+                <img src="../static/images/hero_healthy_snacks_banner.jpg?v=2" alt="Healthy Snacks - Guilt-Free Bites For Every Craving"
+                  class="hero-panoramic-img">
+              </a>
+            </div>
           </div>
         </div>
         <button class="hero-nav-arrow-btn hero-nav-prev" type="button" data-bs-target="#snackyCarousel"

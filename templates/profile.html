@@ -113,73 +113,55 @@
     </div>
   </nav>
 
-  <!-- Clean Profile Hero Banner -->
-  <section class="profile-clean-hero" id="profile-hero">
-    <div class="container">
-      <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
-        <div class="d-flex align-items-center gap-3">
-          <div class="profile-hero-avatar-circle" id="profile-avatar-initial">
-            👤
-          </div>
-          <div>
-            <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
-              <h3 class="fw-extrabold text-white mb-0" id="header-user-name">Welcome!</h3>
-              <span class="profile-verified-pill">
-                <i class="bi bi-patch-check-fill me-1"></i> Verified Foodie
-              </span>
-            </div>
-            <div class="d-flex align-items-center gap-3 flex-wrap">
-              <span class="profile-meta-badge" id="header-user-phone">
-                <i class="bi bi-telephone me-1 text-warning"></i> +91 9876543210
-              </span>
-              <span class="profile-meta-badge" id="header-user-email">
-                <i class="bi bi-envelope me-1 text-warning"></i> user@snacky.com
-              </span>
-            </div>
-          </div>
-        </div>
-        <div>
-          <button class="btn btn-profile-hero-logout" id="profile-header-logout-btn" onclick="handleUserLogout()">
-            <i class="bi bi-box-arrow-right me-1"></i> Log Out
-          </button>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Profile Dashboard Layout (#profile-wrapper) -->
-  <section class="container my-5" id="profile-wrapper">
+  <!-- Profile Page Main Container -->
+  <section class="container py-4 my-3" id="profile-wrapper">
+    <h2 class="fw-bold mb-4 text-navy">My Account</h2>
+    
     <div class="row g-4">
       
       <!-- Left Sidebar Navigation Column -->
       <div class="col-lg-4 col-xl-3" id="profile-sidebar">
-        <div class="profile-nav-card">
-          <button type="button" class="profile-tab-item active" id="tab-btn-personal" onclick="switchProfileTab('personal')">
-            <span><i class="bi bi-person-circle me-2 text-warning fs-5"></i> Account Details</span>
-            <i class="bi bi-chevron-right small tab-chevron"></i>
-          </button>
+        <div class="profile-sidebar-card mb-4">
+          <!-- Top User Info Card -->
+          <div class="d-flex align-items-center gap-3 p-2 mb-2">
+            <div class="profile-sidebar-avatar rounded-circle d-flex align-items-center justify-content-center overflow-hidden" id="sidebar-avatar-box">
+              <i class="bi bi-person fs-3 text-secondary" id="sidebar-avatar-icon"></i>
+              <img src="" alt="Avatar" id="sidebar-avatar-img" class="d-none w-100 h-100 object-fit-cover">
+            </div>
+            <div class="overflow-hidden">
+              <h6 class="fw-bold mb-0 text-navy text-truncate" id="sidebar-user-name">Guest User</h6>
+              <span class="text-muted small text-truncate d-block" id="sidebar-user-phone">9308206854</span>
+            </div>
+          </div>
 
-          <button type="button" class="profile-tab-item" id="tab-btn-addresses" onclick="switchProfileTab('addresses')">
-            <span><i class="bi bi-geo-alt-fill me-2 text-danger fs-5"></i> Delivery Addresses</span>
-            <i class="bi bi-chevron-right small tab-chevron"></i>
-          </button>
+          <hr class="my-2 text-muted opacity-25">
 
-          <button type="button" class="profile-tab-item" id="tab-btn-orders" onclick="switchProfileTab('orders')">
-            <span><i class="bi bi-box-seam me-2 text-primary fs-5"></i> Orders & Reviews</span>
-            <i class="bi bi-chevron-right small tab-chevron"></i>
-          </button>
+          <!-- Nav Links -->
+          <div class="profile-nav-links-list">
+            <button type="button" class="profile-sidebar-link active w-100" id="tab-btn-personal" onclick="switchProfileTab('personal')">
+              <span class="d-flex align-items-center gap-2">
+                <i class="bi bi-person fs-5"></i>
+                <span>My Profile</span>
+              </span>
+              <i class="bi bi-chevron-right small text-muted"></i>
+            </button>
 
-          <div class="profile-nav-divider"></div>
+            <button type="button" class="profile-sidebar-link w-100" id="tab-btn-orders" onclick="switchProfileTab('orders')">
+              <span class="d-flex align-items-center gap-2">
+                <i class="bi bi-box fs-5"></i>
+                <span>My orders</span>
+              </span>
+              <i class="bi bi-chevron-right small text-muted"></i>
+            </button>
 
-          <a href="track-order.html" class="profile-tab-item">
-            <span><i class="bi bi-truck me-2 text-success fs-5"></i> Live Order Tracker</span>
-            <i class="bi bi-arrow-up-right small"></i>
-          </a>
-
-          <button type="button" class="profile-tab-item text-danger" onclick="handleUserLogout()">
-            <span><i class="bi bi-box-arrow-right me-2 fs-5"></i> Log Out</span>
-            <i class="bi bi-box-arrow-right small"></i>
-          </button>
+            <button type="button" class="profile-sidebar-link w-100 text-danger" onclick="handleUserLogout()">
+              <span class="d-flex align-items-center gap-2">
+                <i class="bi bi-box-arrow-right fs-5"></i>
+                <span>Log Out</span>
+              </span>
+              <i class="bi bi-chevron-right small text-muted"></i>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -187,50 +169,77 @@
       <div class="col-lg-8 col-xl-9" id="profile-details-column">
         
         <!-- ================= TAB 1: PERSONAL INFORMATION ================= -->
-        <div class="profile-content-card" id="section-personal-info">
-          <div class="profile-section-header">
-            <h4 class="profile-section-title">Personal Information</h4>
-            <p class="profile-section-subtitle">Manage your account details and contact preferences</p>
+        <div class="profile-main-card p-4 p-md-5" id="section-personal-info">
+          
+          <!-- Top Header with Avatar, User Name, Email and Pencil Edit Icon -->
+          <div class="d-flex align-items-center justify-content-between pb-4 mb-3 border-bottom">
+            <div class="d-flex align-items-center gap-3">
+              <div class="profile-main-avatar-circle rounded-circle d-flex align-items-center justify-content-center overflow-hidden border" id="display-avatar-box">
+                <i class="bi bi-person fs-2 text-secondary" id="display-avatar-icon"></i>
+                <img src="" alt="Avatar" id="display-avatar-img" class="d-none w-100 h-100 object-fit-cover">
+              </div>
+              <div>
+                <h4 class="fw-bold mb-1 text-navy" id="display-user-name">Guest User</h4>
+                <div class="text-muted" id="display-user-email">guest@example.com</div>
+              </div>
+            </div>
+            
+            <!-- Edit Pencil Icon (Triggers Pop-up) -->
+            <button type="button" class="btn-profile-edit-pencil" id="btn-open-edit-pencil" onclick="openEditProfileModal()" title="Edit Profile" aria-label="Edit Profile">
+              <i class="bi bi-pencil"></i>
+            </button>
           </div>
 
-          <form id="profile-edit-form" onsubmit="event.preventDefault(); saveUserProfile();">
-            <div class="row g-4 mb-4">
-              <div class="col-md-6">
-                <label class="profile-form-label" for="profile-name-input">Full Name (Alphabets Only)</label>
-                <div class="input-group">
-                  <span class="input-group-text bg-light border-end-0"><i class="bi bi-person text-muted"></i></span>
-                  <input type="text" class="form-control profile-form-input border-start-0" id="profile-name-input" placeholder="Enter full name" pattern="[a-zA-Z\s]*" required>
-                </div>
-              </div>
-              <div class="col-md-6">
-                <label class="profile-form-label" for="profile-email-input">Email Address</label>
-                <div class="input-group">
-                  <span class="input-group-text bg-light border-end-0"><i class="bi bi-envelope text-muted"></i></span>
-                  <input type="email" class="form-control profile-form-input border-start-0" id="profile-email-input" placeholder="Enter email address" required>
-                </div>
-              </div>
-              <div class="col-md-6">
-                <label class="profile-form-label" for="profile-phone-input">Mobile Number (10 Digits)</label>
-                <div class="input-group">
-                  <span class="input-group-text bg-light border-end-0 fw-bold font-monospace">+91</span>
-                  <input type="tel" class="form-control profile-form-input border-start-0" id="profile-phone-input" placeholder="10-digit number" maxlength="10" inputmode="numeric" pattern="[0-9]{10}" oninput="this.value = this.value.replace(/\D/g, '').slice(0, 10)" required>
-                </div>
-              </div>
-              <div class="col-md-6">
-                <label class="profile-form-label" for="profile-dob-input">Date of Birth</label>
-                <div class="input-group">
-                  <span class="input-group-text bg-light border-end-0"><i class="bi bi-calendar-event text-muted"></i></span>
-                  <input type="date" class="form-control profile-form-input border-start-0" id="profile-dob-input" value="1998-05-15">
-                </div>
-              </div>
+          <!-- Non-editable Profile Details Rows -->
+          <div class="profile-info-rows">
+            
+            <!-- Row 1: Name -->
+            <div class="profile-info-row d-flex justify-content-between align-items-center py-3 border-bottom">
+              <span class="profile-row-label">Name</span>
+              <span class="profile-row-value text-muted" id="display-row-name">Your name</span>
             </div>
 
-            <div class="d-flex justify-content-end pt-3 border-top">
-              <button type="submit" class="btn btn-snacky-primary px-4 py-2 fw-bold" id="profile-save-btn">
-                <i class="bi bi-check2-circle me-1"></i> Save Changes
-              </button>
+            <!-- Row 2: Email Account with Tooltip on Hover -->
+            <div class="profile-info-row d-flex justify-content-between align-items-center py-3 border-bottom position-relative profile-tooltip-container">
+              <span class="profile-row-label">Email Account</span>
+              <span class="profile-row-value text-muted" id="display-row-email">yourname@gmail.com</span>
+              <div class="profile-hover-tooltip">Click Edit Icon to change</div>
             </div>
-          </form>
+
+            <!-- Row 3: Mobile Number -->
+            <div class="profile-info-row d-flex justify-content-between align-items-center py-3 border-bottom">
+              <span class="profile-row-label">Mobile Number</span>
+              <span class="profile-row-value" id="display-row-phone">9308206854</span>
+            </div>
+
+            <!-- Row 4: Date of Birth -->
+            <div class="profile-info-row d-flex justify-content-between align-items-center py-3 border-bottom">
+              <span class="profile-row-label">Date of Birth</span>
+              <span class="profile-row-value text-muted d-flex align-items-center gap-2">
+                <span id="display-row-dob">dd-mm-yyyy</span>
+                <i class="bi bi-calendar3 text-muted"></i>
+              </span>
+            </div>
+
+            <!-- Row 5: Delivery Address -->
+            <div class="profile-info-row d-flex justify-content-between align-items-center py-3">
+              <span class="profile-row-label">Delivery Address</span>
+              <span class="profile-row-value text-muted" id="display-row-address">Enter delivery address</span>
+            </div>
+
+          </div>
+
+          <!-- Bottom Actions & Device Sync Notice -->
+          <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 pt-4 mt-3 border-top">
+            <button type="button" class="btn btn-snacky-save-changes px-4 py-2 fw-bold" onclick="openEditProfileModal()">
+              Save changes
+            </button>
+
+            <div class="profile-sync-device-notice d-flex align-items-center gap-2 py-2 px-3 rounded-pill bg-light border">
+              <i class="bi bi-info-circle text-primary"></i>
+              <span class="small text-muted">Have an account? <a href="auth.html" class="fw-bold text-navy text-decoration-none" onclick="localStorage.setItem('auth_tab', 'signin')">Login</a> or <a href="auth.html" class="fw-bold text-navy text-decoration-none" onclick="localStorage.setItem('auth_tab', 'signup')">Signup</a> to sync across devices</span>
+            </div>
+          </div>
         </div>
 
         <!-- ================= TAB 2: SAVED DELIVERY ADDRESSES ================= -->
@@ -499,6 +508,105 @@
         <span class="fw-bold text-warning fs-5" id="cart-total-val">₹0.00</span>
       </div>
       <a href="cart-payment-flow.html" class="btn btn-snacky-primary w-100 py-3 text-center">Proceed to Checkout <i class="bi bi-arrow-right"></i></a>
+    </div>
+  </div>
+
+  <!-- Edit Profile Modal Pop-up -->
+  <div class="modal fade" id="editProfileModal" tabindex="-1" aria-labelledby="editProfileModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-md">
+      <div class="modal-content border-0 rounded-4 shadow-lg overflow-hidden">
+        <!-- Modal Header -->
+        <div class="modal-header border-bottom p-4 pb-3">
+          <div class="d-flex align-items-start gap-2">
+            <i class="bi bi-person-gear fs-4 text-navy mt-1"></i>
+            <div>
+              <h5 class="modal-title fw-bold text-navy mb-0" id="editProfileModalLabel">Edit Profile</h5>
+              <p class="text-muted small mb-0">Update your account information and profile picture</p>
+            </div>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+
+        <!-- Modal Form -->
+        <form id="form-edit-profile-modal" onsubmit="event.preventDefault(); submitEditProfileModal();">
+          <div class="modal-body p-4">
+            
+            <!-- Avatar Upload Section -->
+            <div class="d-flex align-items-center gap-3 p-3 mb-4 rounded-4 bg-light border">
+              <div class="position-relative">
+                <div class="modal-avatar-preview rounded-circle overflow-hidden d-flex align-items-center justify-content-center bg-white border" id="modal-avatar-preview-box">
+                  <i class="bi bi-person fs-1 text-muted" id="modal-avatar-default-icon"></i>
+                  <img src="" alt="Avatar" id="modal-avatar-preview-img" class="d-none w-100 h-100 object-fit-cover">
+                </div>
+                <label for="modal-avatar-file-input" class="modal-avatar-camera-badge" title="Change Photo">
+                  <i class="bi bi-camera-fill"></i>
+                </label>
+              </div>
+              <div>
+                <input type="file" id="modal-avatar-file-input" accept="image/png, image/jpeg, image/webp" class="d-none" onchange="handleModalAvatarChange(event)">
+                <button type="button" class="btn btn-sm btn-outline-dark rounded-pill fw-bold px-3 py-1 mb-1" onclick="document.getElementById('modal-avatar-file-input').click()">
+                  <i class="bi bi-upload me-1"></i> Upload Photo
+                </button>
+                <div class="text-muted small">Square JPG, PNG or WEBP (Max 2MB)</div>
+              </div>
+            </div>
+
+            <!-- Full Name Field -->
+            <div class="mb-3">
+              <label class="form-label small fw-bold text-navy" for="modal-input-name">Full Name</label>
+              <div class="input-group">
+                <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-person"></i></span>
+                <input type="text" class="form-control border-start-0" id="modal-input-name" placeholder="Your name" required>
+              </div>
+            </div>
+
+            <!-- Email Account Field -->
+            <div class="mb-3">
+              <label class="form-label small fw-bold text-navy" for="modal-input-email">Email Account</label>
+              <div class="input-group">
+                <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-envelope"></i></span>
+                <input type="email" class="form-control border-start-0" id="modal-input-email" placeholder="yourname@gmail.com" required>
+              </div>
+            </div>
+
+            <!-- Mobile & Date of Birth Row -->
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <label class="form-label small fw-bold text-navy" for="modal-input-phone">Mobile Number</label>
+                <div class="input-group">
+                  <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-telephone"></i></span>
+                  <input type="tel" class="form-control border-start-0" id="modal-input-phone" placeholder="9308206854" maxlength="10" required>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small fw-bold text-navy" for="modal-input-dob">Date of Birth</label>
+                <div class="input-group">
+                  <input type="date" class="form-control" id="modal-input-dob">
+                </div>
+              </div>
+            </div>
+
+            <!-- Delivery Address Field -->
+            <div class="mb-2">
+              <label class="form-label small fw-bold text-navy" for="modal-input-address">Delivery Address</label>
+              <div class="input-group">
+                <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-geo-alt"></i></span>
+                <input type="text" class="form-control border-start-0" id="modal-input-address" placeholder="Enter delivery address">
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Modal Footer -->
+          <div class="modal-footer border-top-0 d-flex justify-content-end gap-2 px-4 pb-4 pt-0">
+            <button type="button" class="btn btn-outline-secondary rounded-3 px-4 fw-bold" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-snacky-primary rounded-3 px-4 fw-bold" id="btn-save-modal-profile">
+              <i class="bi bi-check2 me-1"></i> Save Changes
+            </button>
+          </div>
+        </form>
+
+      </div>
     </div>
   </div>
 
